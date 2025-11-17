@@ -9,9 +9,17 @@ const __dirname = dirname(__filename);
 dotenv.config();
 
 // Initialize Firebase Admin SDK
+const deriveProjectId = () => {
+  const p = process.env.FIREBASE_PROJECT_ID;
+  if (p && !p.includes('@')) return p;
+  const email = process.env.FIREBASE_CLIENT_EMAIL || '';
+  const m = email.match(/@(.*)\.iam\.gserviceaccount\.com$/);
+  return m ? m[1] : undefined;
+};
+
 const serviceAccount = {
   type: "service_account",
-  project_id: process.env.FIREBASE_PROJECT_ID,
+  project_id: deriveProjectId(),
   private_key_id: process.env.FIREBASE_PRIVATE_KEY_ID,
   private_key: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
   client_email: process.env.FIREBASE_CLIENT_EMAIL,
@@ -23,7 +31,8 @@ const serviceAccount = {
 };
 
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(serviceAccount),
+  projectId: serviceAccount.project_id
 });
 
 const db = admin.firestore();
